@@ -60,7 +60,7 @@ class SixStarElement extends LeafRenderObjectElement {
 
 为什么重写上面的方法就可以实现布局的更新呢？这里整理了一下UI刷新流程，分为beforeDrawFrame和beginDrawFrame两部分，以获取到Vsync信号为分界线：
 
-#### setState时：
+#### 刷新页面setState时：
 
 ```dart
 void setState(VoidCallback fn) {
