@@ -1,3 +1,6 @@
+## 前言
+Flutter原生框架提供了MaterialDesign和Cupertino两种风格的UI，默认支持了非常多的样式，不过想做个性化的控件仍然需要我们进行自定义。Flutter像android一样也提供了一套画图API，下面我们就自己动手做一个简单的Demo，熟悉下自定义Widget的流程，然后探究下界面绘制的原理。
+
 ## UI层级框架
 
 我们都知道，Flutter的UI框架有三级结构：Widget，Element，RenderObject。Element作为中间层负责维护整个布局的创建和更新，Widget和Element一一对应，但Element并不一定都会持有一个RenderObejct。
