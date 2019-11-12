@@ -57,9 +57,9 @@ class SixStarElement extends LeafRenderObjectElement {
 
 #### SixStarObject
 
-根据`RenderObject`的注释，如果没有特殊要求，应该用`RenderBox`替换`RenderObject`，因为`RenderObject`没有定义坐标系以及各类布局规则，实现布局绘制较为复杂，除非不想使用直角坐标系，否则不建议直接重写它。
+根据`RenderObject`的注释，`RenderObject`没有定义坐标系以及各类布局规则，自行实现布局绘制较为复杂，而`RenderBox`定义了与android相同的笛卡尔直角坐标系以及布局所依赖的其他多种规则。除非不想使用直角坐标系，应该用`RenderBox`替换`RenderObject`。
 
-所以这里我是选择重写的`RenderBox`，[代码请戳这里查看](https://github.com/YouCii/FlutterDemo/blob/master/lib/widgets/render/SixStarObject.dart)
+所以这里我们还是乖乖听话，直接选择从`RenderBox`入手，[代码请戳这里查看](https://github.com/YouCii/FlutterDemo/blob/master/lib/widgets/render/SixStarObject.dart)
 
 ## UI更新时的处理流程
 
@@ -107,7 +107,7 @@ Vsync信号到达后，flutter-engine会自动调用到`WidgetsBinding.drawFrame
     int index = 0;
     try {
       while (index < dirtyCount) {
-        _dirtyElements[index].rebuild();
+        _dirtyElements[index].rebuild(); // 执行了element.performRebuild()
         index += 1;
       }
     } finally {
