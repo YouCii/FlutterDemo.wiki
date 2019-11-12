@@ -1,13 +1,13 @@
-### UI层级框架
+## UI层级框架
 
 我们都知道，Flutter的UI框架有三级结构：Widget，Element，RenderObject。Element作为中间层负责维护整个布局的创建和更新，Widget和Element一一对应，但Element并不一定都会持有一个RenderObejct。
 ![Element](https://github.com/YouCii/FlutterDemo/blob/master/doc/element.png)
 这里我选择比较简单的`LeafRenderObjectElement`类型自定义了一个RenderObject，效果图如下：
 ![Screen](https://github.com/YouCii/FlutterDemo/blob/master/doc/screen.gif)
 
-### 实现过程
+## 自定义RenderObject实现过程
 需要重写Widget，Element，RenderObject三部分：
-##### SixStarWidget
+#### SixStarWidget
 ```dart
 class SixStarWidget extends LeafRenderObjectWidget {
   final Color _paintColor;
@@ -35,21 +35,21 @@ class SixStarWidget extends LeafRenderObjectWidget {
   }
 }
 ```
-##### SixStarElement
+#### SixStarElement
 ```dart
 /// 叶子节点
 class SixStarElement extends LeafRenderObjectElement {
   SixStarElement(LeafRenderObjectWidget widget) : super(widget);
 }
 ```
-##### SixStarObject
+#### SixStarObject
 根据`RenderObject`的注释，如果没有特殊要求，应该用`RenderBox`替换`RenderObject`，因为`RenderObject`没有定义坐标系以及各类布局规则，实现布局绘制较为复杂，除非不想使用直角坐标系，否则不建议直接重写它。
 
 所以这里我是选择重写的`RenderBox`，[代码请戳这里查看](https://github.com/YouCii/FlutterDemo/blob/master/lib/widgets/render/SixStarObject.dart)
 
-### UI更新时的处理流程
-为什么重写上面的方法就可以实现布局的更新呢？这里整理一下UI刷新流程，分为两部分：
-1. `setState`时：
+## UI更新时的处理流程
+为什么重写上面的方法就可以实现布局的更新呢？这里整理一下UI刷新流程，分为beforeDrawFrame和beginDrawFrame两部分，以获取到Vsync信号为分界线：
+#### `setState`时：
 ```dart
 void setState(VoidCallback fn) {
   final dynamic result = fn() as dynamic;
@@ -66,14 +66,16 @@ void setState(VoidCallback fn) {
     element._inDirtyList = true;
   }
 ```
-2. 在下一个Vsync信号到达开始绘制下一帧时，flutter-engine会自动调用到`WidgetsBinding.drawFrame`：
+#### 下一个Vsync信号到达后
+开始绘制下一帧时，flutter-engine会自动调用到`WidgetsBinding.drawFrame`：
 ```dart
   void drawFrame() {
       buildOwner.buildScope(renderViewElement); // 关键点1
       super.drawFrame(); // 关键点2
   }
 ```
-3. 在上一步的关键点1执行的`BuildOwner.buildScope(RenderViewElement)`方法会遍历_dirtyElements执行`element.rebuild`：
+##### 关键点1
+`BuildOwner.buildScope(RenderViewElement)`方法会遍历_dirtyElements执行`element.rebuild`：
 ```dart
   void buildScope(Element context, [VoidCallback callback]) {
     if (callback == null && _dirtyElements.isEmpty) return;
@@ -96,20 +98,21 @@ void setState(VoidCallback fn) {
    - RenderObject 在 markNeedsPaint  时 会添加到 PipelineOwner 的 `_nodesNeedingPaint` 列表
    - RenderObject 在 markNeedsLayout 时 会添加到 PipelineOwner 的 `_nodesNeedingLayout`列表
 现在我们的更新数据已经来到了`PipelineOwner`。
-4. 在第二步的关键点2处执行的`super.drawFrame()`其实是执行的`mixin RenderBinding`混入类的方法：
-    ```dart
-    @protected
-    void drawFrame() {
-      assert(renderView != null);
-      pipelineOwner.flushLayout(); // 遍历_nodesNeedingPaint列表，执行performLayout()
-      pipelineOwner.flushCompositingBits();
-      pipelineOwner.flushPaint(); // 遍历_nodesNeedingLayout列表，执行到paint(context, offset)
-      renderView.compositeFrame(); // this sends the bits to the GPU
-      pipelineOwner.flushSemantics(); // this also sends the semantics to the OS.
-    }
-    ```
+##### 关键点2
+关键点2处的`super.drawFrame()`其实是执行的`mixin RenderBinding`混入类的方法：
+```dart
+@protected
+void drawFrame() {
+  assert(renderView != null);
+  pipelineOwner.flushLayout(); // 遍历_nodesNeedingPaint列表，执行performLayout()
+  pipelineOwner.flushCompositingBits();
+  pipelineOwner.flushPaint(); // 遍历_nodesNeedingLayout列表，执行到paint(context, offset)
+  renderView.compositeFrame(); // this sends the bits to the GPU
+  pipelineOwner.flushSemantics(); // this also sends the semantics to the OS.
+}
+```
 
-#### CustomPaint
+## CustomPaint
 这种方式也是重写了三层结构，不过进行了封装：
 - `CustomPaint`是`SingleChildRenderObjectWidget`
 - `Element`是`LeafRenderObjectElement`
