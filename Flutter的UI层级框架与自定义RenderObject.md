@@ -25,11 +25,13 @@ class SixStarWidget extends LeafRenderObjectWidget {
 
   SixStarWidget(this._paintColor, this._starSize);
 
+  /// 在其父Widget对应的Element的updateChild方法中调用
   @override
   LeafRenderObjectElement createElement() {
     return SixStarElement(this);
   }
 
+  /// 在mount方法中调用
   @override
   RenderObject createRenderObject(BuildContext context) {
     return SixStarObject(_paintColor, _starSize);
@@ -118,7 +120,9 @@ Vsync信号到达后，flutter-engine会自动调用到`WidgetsBinding.drawFrame
     }
   }
 ```
-在上面整理的`Element`依赖图中的两个Element子类分别重写了这里的`performRebuild`方法，在`ComponentElement`中会执行`updateChild`，而在`RenderObjectElement`中则会执行`widget.updateRenderObject`，这个方法很眼熟，就是前面`SixStarWidget`里重写的更新renderObject方法。在这里会调用到下面的方法：
+在上面整理的`Element`依赖图中的两个Element子类分别重写了这里的`performRebuild`方法：
+- `ComponentElement`中会执行`updateChild`，内部会根据是否已创建执行element的mount或者update方法，进而分别执行createRenderObject或者updateRenderObject
+- `RenderObjectElement`中则会执行`widget.updateRenderObject`，这个方法很眼熟，就是前面`SixStarWidget`里重写的更新renderObject方法。在这里会调用到下面的方法：
    - RenderObject 在 markNeedsPaint  时 会添加到 PipelineOwner 的 `_nodesNeedingPaint` 列表
    - RenderObject 在 markNeedsLayout 时 会添加到 PipelineOwner 的 `_nodesNeedingLayout`列表
 现在我们的更新数据已经来到了`PipelineOwner`。
