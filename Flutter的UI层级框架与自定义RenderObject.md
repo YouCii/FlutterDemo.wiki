@@ -129,6 +129,7 @@ Vsync信号到达后，flutter-engine会自动调用到`WidgetsBinding.drawFrame
   | **child != null**  |  Old child is removed, returns null. | Old child updated if possible, returns child or new [Element]. |
 
   ```dart
+  /// 其中child是此Element持有的旧的子element，newWidget是通过Stateless、StatefulWidget的build方法构建出的
   Element updateChild(Element child, Widget newWidget, dynamic newSlot) {
     ...
     // 第一列的两种情况
