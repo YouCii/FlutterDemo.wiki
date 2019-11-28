@@ -65,9 +65,9 @@ class SixStarElement extends LeafRenderObjectElement {
 
 ## UI更新时的处理流程
 
-为什么重写上面的方法就可以实现布局的更新呢？这里整理了一下UI刷新流程，分为beforeDrawFrame和beginDrawFrame两部分，以获取到Vsync信号为分界线：
+为什么重写上面的方法就可以实现布局的更新呢？还有，Flutter可以实现响应式更新UI的原理是什么呢？既然setState不是开启界面刷新的直接动作，那什么时候才会真正开始刷新UI呢？答案就是Vsync垂直同步信号到来时。以获取到Vsync信号为分界线，UI刷新流程分为beforeDrawFrame和beginDrawFrame两部分，下面整体介绍一下：
 
-#### 刷新页面setState时：
+#### 在刷新页面setState时（beforeDrawFrame）
 
 ```dart
 void setState(VoidCallback fn) {
@@ -78,18 +78,19 @@ void setState(VoidCallback fn) {
   _element.markNeedsBuild();
 }
 ```
-其中`StatefulElement.markNeedsBuild()`会把element标记为dirty，然后调用`BuildOwner.scheduleBuildFor(element)`，把element添加到dirty列表中：
+其中`StatefulElement.markNeedsBuild()`会把element标记为_dirty = true，然后调用`BuildOwner.scheduleBuildFor(this)`，把element添加到dirty列表中：
 ```dart
   void scheduleBuildFor(Element element) {
     _dirtyElements.add(element);
     element._inDirtyList = true;
   }
 ```
-这一部分很简单，只做了把element添加到dirtyList一件事。
+记住这个类BuildOwner，它是承接前后两个流程的桥梁。
+beforeDrawFrame这一部分很简单，只做了把element添加到dirtyList一件事。
 
-#### 下一个Vsync信号到达后
+#### 下一个Vsync信号到达后（beginDrawFrame）
 
-Vsync信号到达后，flutter-engine会自动调用到`WidgetsBinding.drawFrame`：
+Vsync信号到达后，flutter-engine层会自动调用到framework层的`WidgetsBinding.drawFrame`：
 ```dart
   void drawFrame() {
       ...
@@ -120,7 +121,7 @@ Vsync信号到达后，flutter-engine会自动调用到`WidgetsBinding.drawFrame
     }
   }
 ```
-在上面整理的`Element`依赖图中的两个Element子类分别重写了这里的`performRebuild`方法：
+这里的`performRebuild`方法在上面整理的`Element`依赖图中的两个Element子类被分别重写：
 - `RenderObjectElement`会执行`updateRenderObject`，而`ComponentElement`中会执行`updateChild`，这个方法是Flutter布局构建的核心，也就是我们平时所说的view-diff算法所在，它的总策略如下：
   
   |  | **newWidget == null**  | **newWidget != null** |
@@ -155,7 +156,7 @@ Vsync信号到达后，flutter-engine会自动调用到`WidgetsBinding.drawFrame
         if (child.slot != newSlot) {
           updateSlotForChild(child, newSlot); 
         }
-        // 替换widget, 由两个子类重写:
+        // element更新widget, 由两个子类重写:
         // RenderObjectElement会在子类中执行 !!updateRenderObject!!
         // ComponentElement会在子类中执行rebuild方法，最终调用到子Element的updateRenderObject
         child.update(newWidget);
@@ -174,10 +175,11 @@ Vsync信号到达后，flutter-engine会自动调用到`WidgetsBinding.drawFrame
   }
   ```
 
-- 上面看到`RenderObjectElement`中会在多个位置执行`widget.updateRenderObject`，这个方法很眼熟，之前`SixStarWidget`里重写过。在这个方法中，我们调用了下面的方法：
-   1. RenderObject 在 markNeedsPaint  时 会添加到 PipelineOwner 的 `_nodesNeedingPaint` 列表
-   2. RenderObject 在 markNeedsLayout 时 会添加到 PipelineOwner 的 `_nodesNeedingLayout`列表
-现在我们的更新数据已经来到了`PipelineOwner`。
+- 看到在上面流程中会在多个位置执行`widget.updateRenderObject`，这个方法我们很眼熟，之前`SixStarWidget`里重写过。在这个方法中，我们更新了RenderObject的相关属性，在RenderObject内部的setter方法中调用了以下方法：
+   1. 在 markNeedsPaint() 时会把RenderObject自身添加到 PipelineOwner 的 `_nodesNeedingPaint` 列表
+   2. 在 markNeedsLayout()时会把RenderObject自身添加到 PipelineOwner 的 `_nodesNeedingLayout`列表
+
+现在我们的UI更新数据已经来到了`PipelineOwner`。
 
 ##### 关键点2
 
@@ -201,6 +203,6 @@ CustomPaint也可以做到类似效果，这种方式也是重写了三层结构
 - `Element`是`LeafRenderObjectElement`
 - `RenderObject`是`RenderCustomPaint`。
 
-`CustomPaint`的一个很大优势在于它是一个会自动重建的Widget，所以不用像RenderObject一样要考虑暂存属性、处理繁琐的标记dirty以及更新操作等。一般情况下，使用`CustomPaint`自定义widget是更好地选择。
+`CustomPaint`的一个很大优势在于它是一个会自动重建的Widget，所以不用像RenderObject一样要考虑维护属性、处理繁琐的标记dirty以及更新操作等。一般情况下，使用`CustomPaint`自定义widget是更好地选择。
 
 [实现代码请戳这里](https://github.com/YouCii/FlutterDemo/blob/master/lib/widgets/render/SixStarPaint.dart)
