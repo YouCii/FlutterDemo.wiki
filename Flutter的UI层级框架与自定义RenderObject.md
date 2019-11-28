@@ -121,55 +121,58 @@ Vsync信号到达后，flutter-engine会自动调用到`WidgetsBinding.drawFrame
   }
 ```
 在上面整理的`Element`依赖图中的两个Element子类分别重写了这里的`performRebuild`方法：
-- `ComponentElement`中会执行`updateChild`，这个方法是Flutter布局构建的核心，也就是我们平时所说的view-diff算法所在，内部会根据是否已创建执行element的mount或者update方法，进而分别执行createRenderObject或者，它的总策略如下：
+- `RenderObjectElement`会执行`updateRenderObject`，而`ComponentElement`中会执行`updateChild`，这个方法是Flutter布局构建的核心，也就是我们平时所说的view-diff算法所在，它的总策略如下：
   
   |  | **newWidget == null**  | **newWidget != null** |
   | :-: | :-: | :-: |
   | **child == null**  |  Returns null.         |  Returns new [Element]. |
   | **child != null**  |  Old child is removed, returns null. | Old child updated if possible, returns child or new [Element]. |
 
-   ```dart
-Element updateChild(Element child, Widget newWidget, dynamic newSlot) {
-  ...
-  // 第一列的两种情况
-  if (newWidget == null) {
-    if (child != null)
-      // 移除child: child.detachRenderObject()
-      deactivateChild(child);
-    return null;
-  }
-  // 第二列第二排情况: 都不为null, 需要更新
-  if (child != null) {
-    //
-    if (child.widget == newWidget) {
-      if (child.slot != newSlot) {
-        // 如果持有MultiChild的Element内child的位置有变化时更新位置
-        updateSlotForChild(child, newSlot);
+  ```dart
+  Element updateChild(Element child, Widget newWidget, dynamic newSlot) {
+    ...
+    // 第一列的两种情况
+    if (newWidget == null) {
+      if (child != null) {
+        // 移除child: child.detachRenderObject()
+        deactivateChild(child);
       }
-      return child;
+      return null;
     }
-    // 通过runtimeType和key来判断(这里就是为什么要给widget添加key的原因)
-    if (Widget.canUpdate(child.widget, newWidget)) {
-      if (child.slot != newSlot){ updateSlotForChild(child, newSlot); }
-      // 替换widget, 由两个子类重写:
-      // RenderObjectElement会在子类中执行 !!updateRenderObject!!
-      // ComponentElement会在子类中执行rebuild方法，最终调用到子Element的updateRenderObject
-      child.update(newWidget);
-      ...
-      return child;
+    // 第二列第二排情况: 都不为null, 需要更新
+    if (child != null) {
+      // 如果新旧为同一个widget时, 更新下位置即可
+      if (child.widget == newWidget) {
+        if (child.slot != newSlot) {
+          // 如果持有MultiChild的Element内child的位置有变化时更新位置
+          updateSlotForChild(child, newSlot);
+        }
+        return child;
+      }
+      // 通过runtimeType和key来判断(这里就是为什么要给widget添加key的原因)
+      if (Widget.canUpdate(child.widget, newWidget)) {
+        if (child.slot != newSlot) {
+          updateSlotForChild(child, newSlot); 
+        }
+        // 替换widget, 由两个子类重写:
+        // RenderObjectElement会在子类中执行 !!updateRenderObject!!
+        // ComponentElement会在子类中执行rebuild方法，最终调用到子Element的updateRenderObject
+        child.update(newWidget);
+        ...
+        return child;
+      }
+      deactivateChild(child);
+      assert(child._parent == null);
     }
-    deactivateChild(child);
-    assert(child._parent == null);
+    // 第二列第一排情况: old == null, new != null
+    // 调用element.mount方法，两个子类的表现为:
+    // RenderObjectElement会在子类中执行 !!createRenderObject!!
+    // ComponentElement仍会执行rebuild方法
+    return inflateWidget(newWidget, newSlot);
   }
-  // 第二列第一排情况: old == null, new != null
-  // 调用element.mount方法，两个子类的表现为:
-  // RenderObjectElement会在子类中执行 !!createRenderObject!!
-  // ComponentElement仍会执行rebuild方法
-  return inflateWidget(newWidget, newSlot);
-}
-   ```
+  ```
 
-- `RenderObjectElement`中则会执行`widget.updateRenderObject`，这个方法很眼熟，就是前面`SixStarWidget`里重写的更新renderObject方法。在这里会调用到下面的方法：
+- 上面看到`RenderObjectElement`中会在多个位置执行`widget.updateRenderObject`，这个方法很眼熟，之前`SixStarWidget`里重写过。在这个方法中，我们调用了下面的方法：
    1. RenderObject 在 markNeedsPaint  时 会添加到 PipelineOwner 的 `_nodesNeedingPaint` 列表
    2. RenderObject 在 markNeedsLayout 时 会添加到 PipelineOwner 的 `_nodesNeedingLayout`列表
 现在我们的更新数据已经来到了`PipelineOwner`。
