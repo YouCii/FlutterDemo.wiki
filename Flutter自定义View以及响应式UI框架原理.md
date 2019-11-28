@@ -65,7 +65,9 @@ class SixStarElement extends LeafRenderObjectElement {
 
 ## UI更新时的处理流程
 
-为什么重写上面的方法就可以实现布局的更新呢？还有，Flutter可以实现响应式更新UI的原理是什么呢？既然setState不是开启界面刷新的直接动作，那什么时候才会真正开始刷新UI呢？答案就是Vsync垂直同步信号到来时。以获取到Vsync信号为分界线，UI刷新流程分为beforeDrawFrame和beginDrawFrame两部分，下面整体介绍一下：
+为什么重写上面的方法就可以实现布局的更新呢？还有，Flutter可以实现响应式更新UI的原理是什么呢？既然setState不是开启界面刷新的直接动作，那什么时候才会真正开始刷新UI呢？
+
+答案就是Vsync垂直同步信号到来时。以获取到Vsync信号为分界线，UI刷新流程分为beforeDrawFrame和beginDrawFrame两部分，下面整体介绍一下：
 
 #### 在刷新页面setState时（beforeDrawFrame）
 
