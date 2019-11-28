@@ -198,6 +198,9 @@ void drawFrame() {
 }
 ```
 
+这就是Flutter的整个刷新流程，补充一张流程图
+![流程图](https://github.com/YouCii/FlutterDemo/blob/master/doc/flow_chat.png)
+
 ## CustomPaint
 
 CustomPaint也可以做到类似效果，这种方式也是重写了三层结构，不过进行了封装：
