@@ -121,14 +121,14 @@ Vsync信号到达后，flutter-engine会自动调用到`WidgetsBinding.drawFrame
   }
 ```
 在上面整理的`Element`依赖图中的两个Element子类分别重写了这里的`performRebuild`方法：
-- `ComponentElement`中会执行`updateChild`，这个方法是Flutter布局构建的核心，也就是我们平时所说的view-diff算法所在，内部会根据是否已创建执行element的mount或者update方法，进而分别执行createRenderObject或者updateRenderObject，它的总策略如下：
+1. `ComponentElement`中会执行`updateChild`，这个方法是Flutter布局构建的核心，也就是我们平时所说的view-diff算法所在，内部会根据是否已创建执行element的mount或者update方法，进而分别执行createRenderObject或者updateRenderObject，它的总策略如下：
+  
+ |  | **newWidget == null**  | **newWidget != null** |
+ | :-: | :-: | :-: |
+ | **child == null**  |  Returns null.         |  Returns new [Element]. |
+ | **child != null**  |  Old child is removed, returns null. | Old child updated if possible, returns child or new [Element]. |
 
-* | **newWidget == null**  | **newWidget != null** 
---- | --- | --- 
-**child == null**  |  Returns null.         |  Returns new [Element]. 
-**child != null**  |  Old child is removed, returns null. | Old child updated if possible, returns child or new [Element]. 
-
-- `RenderObjectElement`中则会执行`widget.updateRenderObject`，这个方法很眼熟，就是前面`SixStarWidget`里重写的更新renderObject方法。在这里会调用到下面的方法：
+2. `RenderObjectElement`中则会执行`widget.updateRenderObject`，这个方法很眼熟，就是前面`SixStarWidget`里重写的更新renderObject方法。在这里会调用到下面的方法：
    - RenderObject 在 markNeedsPaint  时 会添加到 PipelineOwner 的 `_nodesNeedingPaint` 列表
    - RenderObject 在 markNeedsLayout 时 会添加到 PipelineOwner 的 `_nodesNeedingLayout`列表
 现在我们的更新数据已经来到了`PipelineOwner`。
