@@ -101,7 +101,7 @@ Vsync信号到达后，flutter-engine会自动调用到`WidgetsBinding.drawFrame
 
 ##### 关键点1
 
-`BuildOwner.buildScope(RenderViewElement)`方法会遍历_dirtyElements执行`element.rebuild`：
+`BuildOwner.buildScope(RenderViewElement)`方法会遍历_dirtyElements执行`element.rebuild`（这里的RenderViewElement就是根节点RootRenderObjectElement，它在runApp中被构建出来）：
 ```dart
   void buildScope(Element context, [VoidCallback callback]) {
     if (callback == null && _dirtyElements.isEmpty) return;
