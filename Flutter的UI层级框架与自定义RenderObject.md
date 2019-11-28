@@ -162,6 +162,7 @@ Vsync信号到达后，flutter-engine会自动调用到`WidgetsBinding.drawFrame
         ...
         return child;
       }
+      // 如果不是上面的两种情况，说明不能更新，就把旧的子element放入_inactiveElements，然后从render tree移除
       deactivateChild(child);
       assert(child._parent == null);
     }
