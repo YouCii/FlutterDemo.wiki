@@ -208,6 +208,6 @@ CustomPaint也可以做到类似效果，这种方式也是重写了三层结构
 - `Element`是`SingleChildRenderObjectElement`
 - `RenderObject`是`RenderCustomPaint`，它继承了`RenderProxyBox extends RenderBox with xx`。
 
-`CustomPaint`的一个很大优势在于它是一个会自动重建的Widget，所以不用像RenderObject一样要考虑维护属性、处理繁琐的标记dirty以及更新操作等。一般情况下，使用`CustomPaint`自定义widget是更好地选择。
+`CustomPaint`的一个很大优势在于它是一个会自动重建的Widget，所以不用像RenderObject一样要考虑维护参数更新、处理繁琐的标记dirty等。一般情况下，使用`CustomPaint`自定义widget是更好地选择。
 
 [实现代码请戳这里](https://github.com/YouCii/FlutterDemo/blob/master/lib/widgets/render/SixStarPaint.dart)
