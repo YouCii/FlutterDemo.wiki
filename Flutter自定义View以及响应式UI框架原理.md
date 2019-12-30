@@ -215,7 +215,7 @@ void drawFrame() {
 ```
 
 这就是Flutter的整个刷新流程，补充一张流程图
-![流程图](https://github.com/YouCii/FlutterDemo/blob/master/doc/flow_chat.png)
+![流程图](https://github.com/YouCii/FlutterDemo/blob/master/doc/flow_chart.jpg)
 
 ## CustomPaint
 
