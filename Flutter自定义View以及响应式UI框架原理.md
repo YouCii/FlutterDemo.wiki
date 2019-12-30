@@ -98,6 +98,7 @@ Vsync信号到达后，flutter-engine层会自动调用到framework层的`Widget
       ...
       buildOwner.buildScope(renderViewElement); // 关键点1
       super.drawFrame(); // 关键点2
+      buildOwner.finalizeTree(); // 关键点3
       ...
   }
 ```
@@ -139,6 +140,7 @@ Vsync信号到达后，flutter-engine层会自动调用到framework层的`Widget
     if (newWidget == null) {
       if (child != null) {
         // 移除child: child.detachRenderObject()
+        // BuildOwner._inactiveElements.add(child)
         deactivateChild(child);
       }
       return null;
@@ -196,6 +198,20 @@ void drawFrame() {
   renderView.compositeFrame(); // this sends the bits to the GPU
   pipelineOwner.flushSemantics(); // this also sends the semantics to the OS.
 }
+```
+
+##### 关键点3
+
+上面关键点1中`updateChild`中执行的`deactivateChild(child)`中会把要移除的节点添加到BuildOwner的待移除列表中`BuildOwner_inactiveElements.add(child)`;
+然后在关键点3处的`buildOwner.finalizeTree()`中会执行`_inactiveElements._unmountAll()`，遍历所有待移除element：
+```dart
+    element.visitChildren((Element child) {
+      assert(child._parent == element);
+      _unmount(child);
+    });
+    // 在RenderObjectElement子类中执行widget.didUnmountRenderObject
+    // 在StatefulElement中执行_state.dispose()
+    element.unmount();
 ```
 
 这就是Flutter的整个刷新流程，补充一张流程图
